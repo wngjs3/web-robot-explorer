@@ -181,8 +181,9 @@ async function loadEpisodes(task) {
   try { return await p; } catch (e) { state.episodes.delete(task); throw e; }
 }
 
-const videoRef = (info, ep, cam) => ({
-  path: fill(info.video_path, { video_key: cam, chunk_index: ep[`videos/${cam}/chunk_index`] ?? 0, file_index: ep[`videos/${cam}/file_index`] ?? 0 }),
+// info.json paths are relative to the task folder.
+const videoRef = (task, info, ep, cam) => ({
+  path: task + '/' + fill(info.video_path, { video_key: cam, chunk_index: ep[`videos/${cam}/chunk_index`] ?? 0, file_index: ep[`videos/${cam}/file_index`] ?? 0 }),
   from: ep[`videos/${cam}/from_timestamp`] ?? 0,
   to: ep[`videos/${cam}/to_timestamp`] ?? (ep.length / info.fps),
 });
@@ -314,7 +315,7 @@ function drawOverview(tasks) {
       el.innerHTML = `<div class="cover"><img alt=""><span class="rank"></span><h3>${esc(label(t.name))}</h3></div><div class="info"><p class="prompt">${esc(t.prompt)}</p><p class="nums"></p><i class="bar"></i></div>`;
       lazyThumb(el.querySelector('.cover'), async () => {
         const inf = await loadInfo(t.name);
-        return { path: fill(inf.video_path, { video_key: cameras(inf)[0], chunk_index: 0, file_index: 0 }), t: 1 };
+        return { path: t.name + '/' + fill(inf.video_path, { video_key: cameras(inf)[0], chunk_index: 0, file_index: 0 }), t: 1 };
       });
     }
     el.querySelector('.rank').textContent = i + 1;
@@ -398,7 +399,7 @@ function renderMore() {
     el.onclick = () => openEpisode(v.list, index);
     $('episodes').appendChild(el);
     lazyThumb(el.querySelector('.cover'), async () => {
-      const r = videoRef(v.info, ep, cam);
+      const r = videoRef(v.task, v.info, ep, cam);
       return { path: r.path, t: r.from + Math.min(1, (r.to - r.from) / 2) };
     });
   });
@@ -443,10 +444,10 @@ async function openEpisode(list, i) {
     const fig = document.createElement('figure');
     fig.innerHTML = `<video muted playsinline preload="auto"></video><figcaption>${esc(cam.replace(/^observation\.images\./, '').replace(/_/g, ' '))}</figcaption>`;
     $('pv-cams').appendChild(fig);
-    return { cam, fig, video: fig.querySelector('video'), ...videoRef(info, ep, cam) };
+    return { cam, fig, video: fig.querySelector('video'), ...videoRef(v.task, info, ep, cam) };
   });
   setupControls(s);
-  loadData(s, info, ep);
+  loadData(s, v.task, info, ep);
   try {
     await Promise.all(s.cams.map(async c => {
       const sg = await sign(c.path);
@@ -471,9 +472,9 @@ async function openEpisode(list, i) {
 }
 
 // Frames: state per arm + per-frame subtask labels, from the episode's data parquet.
-async function loadData(s, info, ep) {
+async function loadData(s, task, info, ep) {
   try {
-    const path = fill(info.data_path, { chunk_index: ep['data/chunk_index'] ?? 0, file_index: ep['data/file_index'] ?? 0 });
+    const path = task + '/' + fill(info.data_path, { chunk_index: ep['data/chunk_index'] ?? 0, file_index: ep['data/file_index'] ?? 0 });
     const file = await parquetFile(path);
     const metadata = await parquetMetadataAsync(file);
     const names = parquetSchema(metadata).children.map(c => c.element.name);
