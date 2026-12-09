@@ -128,7 +128,7 @@ async function parquetFile(path) {
 const fill = (tpl, vars) => tpl.replace(/\{(\w+)(?::0?(\d+)d)?\}/g, (_, k, w) => w ? String(vars[k]).padStart(+w, '0') : vars[k]);
 
 // ---------- dataset model ----------
-const state = { tasks: null, info: new Map(), episodes: new Map(), view: ls.get('web-view') || 'grid', sort: ls.get('web-sort') || 'hours', epSort: ls.get('web-ep-sort') || 'index' };
+const state = { tasks: null, info: new Map(), episodes: new Map(), view: ls.get('web-view') || 'table', sort: ls.get('web-sort') || 'hours', epSort: ls.get('web-ep-sort') || 'index' };
 
 // Task names + prompts from the dataset card (public, one request).
 async function loadTasks() {
