@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>WEB Robot Explorer</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="gate" class="hidden">
+  <form id="gate-form">
+    <p class="gate-title">WEB-Dataset needs a Hugging Face token with access to <a href="https://huggingface.co/datasets/WorldEngineAI/WEB-Dataset" target="_blank" rel="noreferrer">WorldEngineAI/WEB-Dataset</a>.</p>
+    <input id="gate-token" type="password" placeholder="hf_…" autocomplete="off" spellcheck="false">
+    <button>Save</button>
+    <p id="gate-error"></p>
+  </form>
+</div>
+<header id="top" class="hidden">
+  <nav class="datasets">
+    <a href="/yam-data-hub/" class="hub" title="All YAM datasets">YAM</a>
+    <a href="/abc-robot-explorer/">ABC-130k</a>
+    <a href="#/" class="on">WEB</a>
+  </nav>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search">
+    <select id="sort"></select>
+    <button id="logout" title="Forget token"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+  </div>
+</header>
+<div id="ratelimit" class="hidden"></div>
+<main id="main" class="hidden">
+  <section id="overview">
+    <div id="stats"></div>
+    <div id="tasks" class="grid"></div>
+  </section>
+  <section id="task" class="hidden">
+    <div class="task-head">
+      <a id="back" href="#/">←</a>
+      <h1 id="task-title"></h1>
+      <span id="task-meta"></span>
+      <a id="task-hf" target="_blank" rel="noreferrer">HF ↗</a>
+    </div>
+    <p id="task-prompt"></p>
+    <div id="len-hist" class="panel"></div>
+    <div id="episodes" class="grid eps"></div>
+    <div id="sentinel"></div>
+  </section>
+  <p id="message"></p>
+</main>
+<dialog id="player">
+  <div class="pv-head">
+    <div class="pv-titles">
+      <h2 id="pv-title"></h2>
+      <code id="pv-id"></code>
+      <p id="pv-subtask"></p>
+    </div>
+    <div class="pv-actions">
+      <span id="pv-status"></span>
+      <button id="pv-prev" title="Previous (↑)">↑</button>
+      <button id="pv-next" title="Next (↓)">↓</button>
+      <button id="pv-close" title="Close (Esc)">✕</button>
+    </div>
+  </div>
+  <div id="pv-cams"></div>
+  <div class="pv-bar">
+    <button id="pv-play">▶</button>
+    <span id="pv-time">0:00</span>
+    <input id="pv-seek" type="range" min="0" step="0.01" value="0">
+    <span id="pv-total">0:00</span>
+    <select id="pv-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+  </div>
+  <div id="pv-subtasks"></div>
+  <div class="pv-charts">
+    <div><span>left arm · state</span><canvas id="pv-chart-left"></canvas></div>
+    <div><span>right arm · state</span><canvas id="pv-chart-right"></canvas></div>
+  </div>
+</dialog>
+</body>
+</html>
