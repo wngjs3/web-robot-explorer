@@ -128,7 +128,7 @@ async function parquetFile(path) {
 const fill = (tpl, vars) => tpl.replace(/\{(\w+)(?::0?(\d+)d)?\}/g, (_, k, w) => w ? String(vars[k]).padStart(+w, '0') : vars[k]);
 
 // ---------- dataset model ----------
-const state = { tasks: null, info: new Map(), episodes: new Map(), sort: ls.get('web-sort') || 'hours', epSort: ls.get('web-ep-sort') || 'index' };
+const state = { tasks: null, info: new Map(), episodes: new Map(), view: ls.get('web-view') || 'grid', sort: ls.get('web-sort') || 'hours', epSort: ls.get('web-ep-sort') || 'index' };
 
 // Task names + prompts from the dataset card (public, one request).
 async function loadTasks() {
@@ -249,6 +249,37 @@ function pump() {
 const lazyThumb = (el, fn) => { el._thumb = fn; observer.observe(el); };
 
 // ---------- overview ----------
+
+// List view: one row per task, same columns everywhere; rows are reused so thumbnails survive redraws.
+const LIST_COLS = [['', null], ['task', 'name'], ['episodes', 'episodes'], ['hours', 'hours'], ['sec / ep', 'avg']];
+function drawTable(box, rows, cells, cover, href) {
+  let tbody = box.querySelector('tbody');
+  if (!tbody) {
+    box.innerHTML = `<table><thead><tr>${LIST_COLS.map(([l, k]) => `<th${k ? ` data-sort="${k}"` : ''}>${l}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
+    tbody = box.querySelector('tbody');
+    box.querySelectorAll('th[data-sort]').forEach(h => h.onclick = () => { $('sort').value = h.dataset.sort; $('sort').onchange(); });
+  }
+  box.querySelectorAll('th[data-sort]').forEach(h => h.classList.toggle('on', h.dataset.sort === state.sort));
+  const old = new Map([...tbody.children].map(tr => [tr.dataset.task, tr]));
+  tbody.innerHTML = '';
+  for (const t of rows) {
+    let tr = old.get(t.name);
+    if (!tr) {
+      tr = document.createElement('tr');
+      tr.dataset.task = t.name;
+      tr.innerHTML = '<td class="thumb"><img alt=""></td><td></td><td></td><td></td><td></td>';
+      tr.onclick = () => { location.hash = href(t); };
+      lazyThumb(tr.querySelector('.thumb'), cover(t));
+    }
+    cells(t).forEach((v, i) => { tr.children[i + 1].innerHTML = v; });
+    tbody.appendChild(tr);
+  }
+}
+function setBoxMode(box) {
+  const mode = state.view === 'table' ? 'table' : 'grid';
+  if (box.className !== mode) { box.className = mode; box.innerHTML = ''; }
+  return mode === 'table';
+}
 const msg = t => { $('message').textContent = t || ''; };
 const hoursOf = info => info ? info.total_frames / info.fps / 3600 : null;
 const SORTS = {
@@ -301,6 +332,17 @@ function drawOverview(tasks) {
     .sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
   const maxH = Math.max(1e-9, ...rows.map(t => hoursOf(t.info) || 0));
   const box = $('tasks');
+  const cover = t => async () => {
+    const inf = await loadInfo(t.name);
+    return { path: t.name + '/' + fill(inf.video_path, { video_key: cameras(inf)[0], chunk_index: 0, file_index: 0 }), t: 1 };
+  };
+  if (setBoxMode(box)) {
+    drawTable(box, rows, t => {
+      const h = hoursOf(t.info);
+      return [`${esc(label(t.name))}<small>${esc(t.prompt)}</small>`, t.info ? fmt(t.info.total_episodes) : '…', h == null ? '…' : h.toFixed(1), t.info ? (h * 3600 / t.info.total_episodes).toFixed(0) : '…'];
+    }, cover, t => `#/${encodeURIComponent(t.name)}`);
+    return msg(rows.length ? '' : '—');
+  }
   const old = new Map([...box.children].map(el => [el.dataset.task, el]));
   box.innerHTML = '';
   rows.forEach((t, i) => {
@@ -313,10 +355,7 @@ function drawOverview(tasks) {
       el.dataset.task = t.name;
       el.href = `#/${encodeURIComponent(t.name)}`;
       el.innerHTML = `<div class="cover"><img alt=""><span class="rank"></span><h3>${esc(label(t.name))}</h3></div><div class="info"><p class="prompt">${esc(t.prompt)}</p><p class="nums"></p><i class="bar"></i></div>`;
-      lazyThumb(el.querySelector('.cover'), async () => {
-        const inf = await loadInfo(t.name);
-        return { path: t.name + '/' + fill(inf.video_path, { video_key: cameras(inf)[0], chunk_index: 0, file_index: 0 }), t: 1 };
-      });
+      lazyThumb(el.querySelector('.cover'), cover(t));
     }
     el.querySelector('.rank').textContent = i + 1;
     el.querySelector('.nums').innerHTML = info;
@@ -626,6 +665,7 @@ async function route() {
   if (!token) return showGate();
   const task = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   route.current = task ? 'task' : 'overview';
+  $('view-toggle').classList.toggle('hidden', !!task);
   $('overview').classList.toggle('hidden', !!task);
   $('task').classList.toggle('hidden', !task);
   try {
@@ -669,6 +709,11 @@ $('logout').onclick = async () => {
   location.reload();
 };
 
+$('view-toggle').onclick = () => {
+  state.view = state.view === 'table' ? 'grid' : 'table';
+  ls.set('web-view', state.view);
+  if (state.tasks) drawOverview(state.tasks);
+};
 $('sort').onchange = () => {
   if (route.current === 'task') { state.epSort = $('sort').value; ls.set('web-ep-sort', state.epSort); resetGrid(); }
   else { state.sort = $('sort').value; ls.set('web-sort', state.sort); drawOverview(state.tasks); }

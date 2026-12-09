@@ -128,3 +128,17 @@ main { padding: 16px; max-width: 1600px; margin: 0 auto; }
   .pv-charts { grid-template-columns: 1fr; }
   .pv-head { flex-direction: column; }
 }
+
+/* list view (same as ABC) */
+#tasks.table table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); }
+#tasks.table th, #tasks.table td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tasks.table th:nth-child(2), #tasks.table td:nth-child(2) { text-align: left; white-space: normal; width: 100%; }
+#tasks.table td small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+#tasks.table th { background: var(--panel); color: var(--muted); font-weight: 500; font-size: 12px; cursor: pointer; user-select: none; }
+#tasks.table th.on { color: var(--text); }
+#tasks.table tbody tr { cursor: pointer; }
+#tasks.table tbody tr:hover { background: var(--bg); }
+.thumb { position: relative; width: 88px; padding: 3px 6px !important; }
+.thumb img { width: 76px; height: 48px; object-fit: cover; display: block; border-radius: 4px; background: var(--skeleton); }
+.thumb.failed::after { content: attr(data-err); position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 10px; }
+@media (max-width: 640px) { #tasks.table th:last-child, #tasks.table td:last-child { display: none; } }
