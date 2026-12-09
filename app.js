@@ -586,7 +586,9 @@ function drawCharts(s) {
       for (let j = 0; j < n; j++) {
         let lo = Infinity, hi = -Infinity;
         for (const [, v] of s.state) { lo = Math.min(lo, v[off + j]); hi = Math.max(hi, v[off + j]); }
-        if (!(hi > lo)) continue;
+        // floor the range (≈ 8.5° / 15% gripper) so a joint that barely moves stays flat instead of plotting noise
+        const floor = j === n - 1 ? 0.15 * Math.max(1, Math.abs(hi)) : 0.15;
+        if (hi - lo < floor) { const mid = (hi + lo) / 2; lo = mid - floor / 2; hi = mid + floor / 2; }
         ctx.strokeStyle = JOINT_COLORS[j % JOINT_COLORS.length];
         ctx.lineWidth = 1.4 * dpr;
         ctx.setLineDash(j === n - 1 ? [4 * dpr, 3 * dpr] : []); // last dim per arm = gripper
